@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 1,
+  "id": "core-lib",
+  "version": "${version}",
+  "name": "Core Lib",
+  "description": "A client-side library and hub: module host with a frosted-glass menu built on Dear ImGui, config API, keybind manager, social manager, profiles, themes, changelog, toast notifications and a HUD editor. Every module registers through the 'corelib' entrypoint and can be toggled from its card.",
+  "authors": [
+    "Core Lib Contributors"
+  ],
+  "contact": {},
+  "license": "CC0-1.0",
+  "icon": "assets/core-lib/icon.png",
+  "environment": "client",
+  "entrypoints": {
+    "client": [
+      "dev.core.impl.CoreLibClient"
+    ],
+    "modmenu": [
+      "dev.core.impl.ui.ModMenuIntegration"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "core-lib.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "accessWidener": "core-lib.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.20.1",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  },
+  "suggests": {
+    "modmenu": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "badges": [
+        "library"
+      ]
+    }
+  }
+}

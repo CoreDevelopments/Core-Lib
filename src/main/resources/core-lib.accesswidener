@@ -1,0 +1,5 @@
+accessWidener	v2	named
+
+# Core Lib currently needs no widened members. The file is present because other
+# client UI code in the ecosystem often needs it and because keeping a stable
+# access widener path makes future updates non-breaking.

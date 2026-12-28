@@ -1,0 +1,102 @@
+plugins {
+	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
+	id 'java'
+	id 'maven-publish'
+}
+
+repositories {
+	maven {
+		name = 'TerraformersMC'
+		url = 'https://maven.terraformersmc.com/releases/'
+	}
+	mavenCentral()
+}
+
+loom {
+	// Core Lib is client-only. All code lives in the main source set and the mod
+	// declares environment "client", so Fabric Loader never loads it on a server.
+	mods {
+		"core-lib" {
+			sourceSet sourceSets.main
+		}
+	}
+
+	accessWidenerPath = file("src/main/resources/core-lib.accesswidener")
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	mappings loom.officialMojangMappings()
+	modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Mod Menu is optional at runtime: only the config screen factories touch it.
+	// modLocalRuntime puts it in dev runs so the per-mod Config buttons can be tested.
+	modCompileOnly "com.terraformersmc:modmenu:${project.modmenu_version}"
+	modLocalRuntime "com.terraformersmc:modmenu:${project.modmenu_version}"
+
+	// Dear ImGui (imgui-java). Loom bundles the binding, the LWJGL3 backend and
+	// all three native jars inside the Core Lib jar (Jar-in-Jar). LWJGL itself is
+	// provided by Minecraft, so it is excluded from the backend dependency.
+	include implementation("io.github.spair:imgui-java-binding:${project.imgui_version}")
+	include implementation("io.github.spair:imgui-java-lwjgl3:${project.imgui_version}") {
+		exclude group: "org.lwjgl"
+		exclude group: "org.lwjgl.lwjgl"
+	}
+	include implementation("io.github.spair:imgui-java-natives-windows:${project.imgui_version}")
+	include implementation("io.github.spair:imgui-java-natives-linux:${project.imgui_version}")
+	include implementation("io.github.spair:imgui-java-natives-macos:${project.imgui_version}")
+}
+
+def targetJavaVersion = 21
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(targetJavaVersion)
+	}
+	withSourcesJar()
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.encoding = 'UTF-8'
+	it.options.release = targetJavaVersion
+}
+
+processResources {
+	def props = [version: project.version, mod_name: project.mod_name]
+	inputs.properties props
+
+	filesMatching('fabric.mod.json') {
+		expand props
+	}
+}
+
+def licenseOwnerName = project.name
+jar {
+	from('LICENSE') {
+		rename { "${it}_${licenseOwnerName}" }
+	}
+}
+
+// Core Lib is consumed as a Fabric mod, not a plain Java library. The mod
+// dependencies (Fabric Loader, Fabric API) belong in fabric.mod.json, and the
+// imgui-java libraries are already nested inside the Core Lib jar. Publish the
+// jar without Maven/Gradle transitive dependencies so add-on projects do not
+// resolve duplicate copies of them.
+tasks.withType(org.gradle.api.publish.tasks.GenerateModuleMetadata).configureEach {
+	enabled = false
+}
+
+publishing {
+	publications {
+		create('mavenJava', MavenPublication) {
+			from components.java
+			pom.withXml {
+				def root = asNode()
+				root.get('dependencies').each { dependency -> root.remove(dependency) }
+			}
+		}
+	}
+	repositories {
+		// Add a publishing repository here when you distribute Core Lib.
+	}
+}
